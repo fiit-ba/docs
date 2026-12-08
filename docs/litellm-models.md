@@ -12,12 +12,15 @@ curl "$API_BASE/v1/models" -H "Authorization: Bearer $API_KEY"
 
 ### Anthropic
 
+Claude modely idú cez OpenRouter, aliasy ostávajú rovnaké. Požiadavku môže obslúžiť Anthropic,
+Google Vertex alebo Amazon Bedrock. Ak chceš len Anthropic, pridaj `"provider": {"only": ["anthropic"]}`.
+
 | Alias | Upstream model | Poznámka |
 |---|---|---|
-| `claude-fable-5.2-fiit` | `claude-fable-5-2` | najsilnejší, náročné uvažovanie |
-| `claude-opus-5.5-fiit` | `claude-opus-5-5` | odporúčaný na väčšinu úloh |
-| `claude-sonnet-5.5-fiit` | `claude-sonnet-5-5` | rýchly a lacnejší |
-| `claude-haiku-5.5-fiit` | `claude-haiku-5-5` | najrýchlejší, najlacnejší |
+| `claude-fable-5.2-fiit` | `anthropic/claude-fable-5.2` | najsilnejší, náročné uvažovanie |
+| `claude-opus-5.5-fiit` | `anthropic/claude-opus-5.5` | odporúčaný na väčšinu úloh |
+| `claude-sonnet-5.5-fiit` | `anthropic/claude-sonnet-5.5` | rýchly a lacnejší |
+| `claude-haiku-5.5-fiit` | `anthropic/claude-haiku-5.5` | najrýchlejší, najlacnejší |
 
 ### OpenAI
 
