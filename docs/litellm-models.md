@@ -59,7 +59,9 @@ a [odporúčania podľa súkromia, ceny a rýchlosti](#odporucani-poskytovatelia
 | `glm-5.3-openrouter` | `z-ai/glm-5.3` | |
 | `minimax-m3.1-flash-openrouter` | `minimax/minimax-m3.1-flash` | |
 | `inkling-2-small-openrouter` | `thinkingmachines/inkling-2-small` | |
+| `qwen4-35b-a3b-openrouter` | `qwen/qwen4-35b-a3b` | MoE, 3B aktívnych parametrov, 1M kontext |
 | `jev-openrouter` | `~typesafe/jev-latest` | nie chat model: volá sa cez `/v1/systemone`, pozri [Decision služba](#decision-sluzba) |
+| `gemini-decision-2-openrouter` | `google/gemini-decision-2` | nie chat model: volá sa cez `/v1/systemone`, pozri [Decision služba](#decision-sluzba) |
 
 #### Výber poskytovateľa
 
@@ -175,6 +177,7 @@ chat formát. Nevoláš ju cez `/v1/chat/completions`, ale cez endpoint
 |---|---|---|
 | `POST $API_BASE/v1/systemone` | `decision-local` | 16 384 tokenov na požiadavku, 2 súbežné požiadavky |
 | `POST $API_BASE/v1/systemone` | `jev-openrouter` | 262 144 tokenov podľa OpenRouter, iba text |
+| `POST $API_BASE/v1/systemone` | `gemini-decision-2-openrouter` | 262 144 tokenov podľa OpenRouter |
 
 ```bash
 curl -X POST "$API_BASE/v1/systemone" \
@@ -197,6 +200,9 @@ Odpoveď obsahuje odpoveď na každú otázku pod jej menom, napr.
 Pre Jev od TypeSafe zmeň v ukážke iba `model` na `jev-openrouter`. Stojí $0,042 za milión
 vstupných tokenov, výstup je zadarmo. Alias ide vždy na najnovšiu verziu, takže sa výsledky môžu
 časom zmeniť.
+
+Pre Gemini Decision 2 od Google zmeň `model` na `gemini-decision-2-openrouter`. Stojí $0,10 za milión
+vstupných tokenov, výstup je zadarmo. Verzia je pevná, nemení sa sama.
 
 !!! warning "Jev ide mimo fakulty"
     Dáta idú cez OpenRouter k firme TypeSafe. Pole `provider` (aj `"zdr": true`) sa pri
