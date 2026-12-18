@@ -166,6 +166,7 @@ Endpoint `/v1/images/generations`. Úprava obrázkov (`/v1/images/edits`) cez Op
 |---|---|
 | `gpt-image-2.6-flare-fiit` | `gpt-image-2.6-flare` |
 | `gpt-image-2.6-sunburst-fiit` | `gpt-image-2.6-sunburst` |
+| `gemini-nano-banana-3-openrouter` | `google/gemini-nano-banana-3` |
 
 ## Decision služba
 
