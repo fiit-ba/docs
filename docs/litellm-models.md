@@ -125,7 +125,7 @@ Pri `openrouter-free` si poskytovateľa nevyberaj a počítaj s logovaním promp
 !!! warning "Citlivé dáta"
     ZDR platí len pre poskytovateľa. FIIT LiteLLM si prompty ukladá vždy a sídlo v EÚ
     nezaručuje, že sa dáta spracujú v EÚ. Ak dáta nesmú odísť z fakulty, použi
-    `gemma4-26b-a4b-hpc`, `qwen4-35b-a3b-hpc` alebo `nemochonk-nano-95b-a7b`.
+    `muse-glimmer-1.5-30b-hpc`, `qwen4-35b-a3b-hpc` alebo `nemochonk-nano-95b-a7b`.
 
 !!! note "Ako sme vyberali (22. 11. 2026)"
     - Ceny sú v USD za milión tokenov podľa OpenRouter. Porovnávali sme ich pri pomere
@@ -139,14 +139,14 @@ Pri `openrouter-free` si poskytovateľa nevyberaj a počítaj s logovaním promp
 
 | Alias | Server | Poznámka |
 |---|---|---|
-| `gemma4-26b-a4b-hpc` | HPC | reasoning model |
+| `muse-glimmer-1.5-30b-hpc` | HPC | Muse-Glimmer-1.5-30B, reasoning model |
 | `qwen4-35b-a3b-hpc` | HPC | Qwen4-35B-A3B, 2 požiadavky naraz, max. 147 456 tokenov na požiadavku (vstup aj výstup spolu) |
 | `nemochonk-nano-95b-a7b` | fuska | mistralai/NemoChonk-Nano-95B-A7B-Preview, max. 393 216 tokenov na požiadavku (vstup aj výstup spolu), 16 požiadaviek naraz |
 | `decision-local` | decision | nie chat model: volá sa cez `/v1/systemone`, pozri [Decision služba](#decision-sluzba) |
 | `otter-ner` | decision | rozpoznávanie entít (NER), odpoveď je JSON, pozri [Rozpoznávanie entít (NER)](#rozpoznavanie-entit-ner) |
 
 !!! tip "Reasoning model"
-    `gemma4-26b-a4b-hpc` najprv „premýšľa“ a až potom odpovedá.
+    `muse-glimmer-1.5-30b-hpc` najprv „premýšľa“ a až potom odpovedá.
     Pri malom `max_tokens` (napr. 16) minie všetky tokeny na premýšľanie a
     odpoveď je prázdna. Nastav `max_tokens` aspoň na 512.
 
