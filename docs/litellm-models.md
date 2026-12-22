@@ -144,11 +144,71 @@ Pri `openrouter-free` si poskytovateľa nevyberaj a počítaj s logovaním promp
 | `nemochonk-nano-95b-a7b` | fuska | mistralai/NemoChonk-Nano-95B-A7B-Preview, max. 393 216 tokenov na požiadavku (vstup aj výstup spolu), 16 požiadaviek naraz |
 | `decision-local` | decision | nie chat model: volá sa cez `/v1/systemone`, pozri [Decision služba](#decision-sluzba) |
 | `otter-ner` | decision | rozpoznávanie entít (NER), odpoveď je JSON, pozri [Rozpoznávanie entít (NER)](#rozpoznavanie-entit-ner) |
+| `harrier-oss-v1-0.6b` | decision | embedding model, volá sa cez `/v1/embeddings`, pozri [Embeddingy](#embeddingy) |
 
 !!! tip "Reasoning model"
     `muse-glimmer-1.5-30b-hpc` najprv „premýšľa“ a až potom odpovedá.
     Pri malom `max_tokens` (napr. 16) minie všetky tokeny na premýšľanie a
     odpoveď je prázdna. Nastav `max_tokens` aspoň na 512.
+
+## Embeddingy
+
+Endpoint `/v1/embeddings`.
+
+| Alias | Dimenzie | Limity |
+|---|---|---|
+| `harrier-oss-v1-0.6b` | 1024 | 512 tokenov na text, 16 textov na požiadavku, 16 požiadaviek naraz |
+
+[microsoft/harrier-oss-v1-0.6b](https://huggingface.co/microsoft/harrier-oss-v1-0.6b) je viacjazyčný
+model na RAG a sémantické vyhľadávanie, beží na fakultnom serveri. Vektory sú L2-normalizované,
+na porovnanie použi kosínusovú podobnosť.
+
+```bash
+curl "$API_BASE/v1/embeddings" \
+  -H "Authorization: Bearer $API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "model": "harrier-oss-v1-0.6b",
+    "input": ["Bratislava je hlavné mesto Slovenska.", "Košice sú druhé najväčšie mesto Slovenska."],
+    "encoding_format": "float"
+  }'
+```
+
+V Pythone cez knižnicu `openai`, po dávkach najviac 16 textov:
+
+```python
+from openai import OpenAI
+
+client = OpenAI(base_url=f"{API_BASE}/v1", api_key=API_KEY, max_retries=8)
+
+texts = ["Bratislava je hlavné mesto Slovenska.", "Košice sú druhé najväčšie mesto Slovenska."]
+vectors = []
+for i in range(0, len(texts), 16):
+    response = client.embeddings.create(
+        model="harrier-oss-v1-0.6b",
+        input=texts[i:i + 16],
+        encoding_format="float",
+    )
+    vectors.extend(item.embedding for item in response.data)
+```
+
+!!! tip "Pri vyhľadávaní pridaj k otázke inštrukciu"
+    Model je trénovaný tak, že otázka má pred sebou krátku inštrukciu v angličtine, inak sú výsledky
+    horšie. Dokumenty posielaj bez nej. Napríklad:
+
+    ```python
+    task = "Given a web search query, retrieve relevant passages that answer the query"
+    query = f"Instruct: {task}\nQuery: Aké je hlavné mesto Slovenska?"
+    ```
+
+!!! warning "Vždy nastav `encoding_format`"
+    Knižnica `openai` si bez neho vypýta `base64`, ktorý model nepodporuje, a dostaneš chybu 400.
+    Rovnakú chybu vráti aj viac ako 16 textov alebo text dlhší ako 512 tokenov. Dlhé texty si
+    vopred rozdeľ na kratšie časti.
+
+!!! note "Chyba 429"
+    Limit 16 požiadaviek naraz je spoločný pre všetkých. Pri 429 počkaj a skús to znova, vždy
+    s dlhším odstupom. Knižnica `openai` to robí sama, počet pokusov určuje `max_retries`.
 
 ## Prepis reči (audio transcription)
 
