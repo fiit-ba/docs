@@ -400,55 +400,6 @@ Otter použije predvolené typy entít.
 V Pythone vytvor `content` cez `json.dumps({...})` a odpoveď načítaj cez
 `json.loads(response.choices[0].message.content)`.
 
-## Označ svoju aplikáciu
-
-Lokálne modely zdieľame všetci. Aby správcovia serverov videli, čo práve vyťažuje GPU, pridaj
-ku každej požiadavke hlavičku `X-LiteLLM-Application` s názvom svojej aplikácie alebo projektu.
-Hlavička nie je povinná, volanie funguje aj bez nej.
-
-Názov zvoľ krátky a stále rovnaký, bez diakritiky a medzier, napríklad `bp-novak-rag`.
-Nedávaj doň osobné ani citlivé údaje.
-
-```bash
-curl "$API_BASE/v1/chat/completions" \
-  -H "Authorization: Bearer $API_KEY" \
-  -H "Content-Type: application/json" \
-  -H "X-LiteLLM-Application: bp-novak-rag" \
-  -d '{
-    "model": "nemochonk-nano-95b-a7b",
-    "messages": [{"role": "user", "content": "Ahoj!"}]
-  }'
-```
-
-V Pythone cez knižnicu `openai` ju nastavíš raz pre všetky volania:
-
-```python
-from openai import OpenAI
-
-client = OpenAI(
-    base_url=f"{API_BASE}/v1",
-    api_key=API_KEY,
-    default_headers={"X-LiteLLM-Application": "bp-novak-rag"},
-)
-```
-
-Cez knižnicu `litellm` ju pridaj do každého volania:
-
-```python
-response = litellm.completion(
-    model="openai/nemochonk-nano-95b-a7b",
-    messages=[{"role": "user", "content": "Ahoj!"}],
-    api_key=API_KEY,
-    api_base=API_BASE,
-    extra_headers={"X-LiteLLM-Application": "bp-novak-rag"},
-)
-```
-
-!!! note "Čo ešte vidia správcovia serverov"
-    Pri lokálnych modeloch posielame na server aj názov tvojho API kľúča, ID používateľa,
-    ID a názov tímu, alias modelu a ID požiadavky. Ak v požiadavke pošleš pole `user` alebo ID relácie, uvidia aj
-    tie. Samotný API kľúč neposielame. Pri modeloch cez OpenRouter tieto hlavičky nepridávame.
-
 ## Ukážka
 
 ```python
