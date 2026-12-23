@@ -145,6 +145,7 @@ Pri `openrouter-free` si poskytovateľa nevyberaj a počítaj s logovaním promp
 | `decision-local` | decision | nie chat model: volá sa cez `/v1/systemone`, pozri [Decision služba](#decision-sluzba) |
 | `otter-ner` | decision | rozpoznávanie entít (NER), odpoveď je JSON, pozri [Rozpoznávanie entít (NER)](#rozpoznavanie-entit-ner) |
 | `harrier-oss-v1-0.6b` | decision | embedding model, volá sa cez `/v1/embeddings`, pozri [Embeddingy](#embeddingy) |
+| `horizon-reranker-small` | CUDA server | reranking model, volá sa cez `/v1/rerank`, pozri [Reranking](#reranking) |
 
 !!! tip "Reasoning model"
     `muse-glimmer-1.5-30b-hpc` najprv „premýšľa“ a až potom odpovedá.
@@ -209,6 +210,90 @@ for i in range(0, len(texts), 16):
 !!! note "Chyba 429"
     Limit 16 požiadaviek naraz je spoločný pre všetkých. Pri 429 počkaj a skús to znova, vždy
     s dlhším odstupom. Knižnica `openai` to robí sama, počet pokusov určuje `max_retries`.
+
+## Reranking
+
+Endpoint `/v1/rerank`, formát Cohere Rerank API.
+
+| Alias | Limity |
+|---|---|
+| `horizon-reranker-small` | 512 tokenov na dvojicu otázka + dokument, 512 dokumentov na požiadavku (odporúčame okolo 100), 4 požiadavky naraz |
+
+`Horizon-Labs/multilingual-reranker-small` je viacjazyčný model, beží na fakultnom serveri.
+Dostane otázku a zoznam dokumentov a zoradí ich podľa toho, ako dobre na otázku odpovedajú.
+V RAG ho použi ako druhý krok: cez [embeddingy](#embeddingy) nájdi napríklad 100 kandidátov
+a rerankerom z nich vyber najlepších 5.
+
+```bash
+curl "$API_BASE/v1/rerank" \
+  -H "Authorization: Bearer $API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "model": "horizon-reranker-small",
+    "query": "Aké je hlavné mesto Slovenska?",
+    "documents": [
+      "Praha je hlavné mesto Česka.",
+      "Bratislava je hlavné mesto Slovenska.",
+      "Viedeň je hlavné mesto Rakúska."
+    ],
+    "top_n": 2
+  }'
+```
+
+Odpoveď obsahuje `results` zoradené od najlepšieho. `index` je poradie dokumentu v tvojom zozname,
+počíta sa od nuly:
+
+```json
+{"results": [{"index": 1, "relevance_score": 5.756}, {"index": 2, "relevance_score": 0.212}]}
+```
+
+V Pythone cez knižnicu `requests`, s opakovaním pri chybe 429:
+
+```python
+import time
+import requests
+
+query = "Aké je hlavné mesto Slovenska?"
+documents = [
+    "Praha je hlavné mesto Česka.",
+    "Bratislava je hlavné mesto Slovenska.",
+    "Viedeň je hlavné mesto Rakúska.",
+]
+
+for attempt in range(8):
+    response = requests.post(
+        f"{API_BASE}/v1/rerank",
+        headers={"Authorization": f"Bearer {API_KEY}"},
+        json={
+            "model": "horizon-reranker-small",
+            "query": query,
+            "documents": documents,
+            "top_n": 2,
+        },
+        timeout=60,
+    )
+    if response.status_code != 429:
+        break
+    time.sleep(min(2 ** attempt, 30))
+response.raise_for_status()
+
+for item in response.json()["results"]:
+    print(round(item["relevance_score"], 3), documents[item["index"]])
+```
+
+!!! warning "Skóre nie je od 0 do 1"
+    `relevance_score` môže byť záporné aj väčšie ako 1. Používaj ho na zoradenie dokumentov
+    k jednej otázke. Ak potrebuješ prah, nastav ho podľa vlastných dát.
+
+!!! warning "Dlhé texty a chyba 400"
+    Pri texte dlhšom ako 512 tokenov (spolu s otázkou) nedostaneš chybu, model len neuvidí jeho
+    koniec. Dlhé dokumenty si vopred rozdeľ na kratšie časti. Chybu 400 vráti viac ako
+    512 dokumentov v jednej požiadavke a tiež `"return_documents": true`, texty si preto
+    dohľadaj podľa `index`.
+
+!!! note "Chyba 429"
+    Limit 4 požiadaviek naraz je spoločný pre všetkých. Pri 429 počkaj aspoň sekundu a skús to
+    znova, vždy s dlhším odstupom.
 
 ## Prepis reči (audio transcription)
 
@@ -314,6 +399,55 @@ Otter použije predvolené typy entít.
 
 V Pythone vytvor `content` cez `json.dumps({...})` a odpoveď načítaj cez
 `json.loads(response.choices[0].message.content)`.
+
+## Označ svoju aplikáciu
+
+Lokálne modely zdieľame všetci. Aby správcovia serverov videli, čo práve vyťažuje GPU, pridaj
+ku každej požiadavke hlavičku `X-LiteLLM-Application` s názvom svojej aplikácie alebo projektu.
+Hlavička nie je povinná, volanie funguje aj bez nej.
+
+Názov zvoľ krátky a stále rovnaký, bez diakritiky a medzier, napríklad `bp-novak-rag`.
+Nedávaj doň osobné ani citlivé údaje.
+
+```bash
+curl "$API_BASE/v1/chat/completions" \
+  -H "Authorization: Bearer $API_KEY" \
+  -H "Content-Type: application/json" \
+  -H "X-LiteLLM-Application: bp-novak-rag" \
+  -d '{
+    "model": "nemochonk-nano-95b-a7b",
+    "messages": [{"role": "user", "content": "Ahoj!"}]
+  }'
+```
+
+V Pythone cez knižnicu `openai` ju nastavíš raz pre všetky volania:
+
+```python
+from openai import OpenAI
+
+client = OpenAI(
+    base_url=f"{API_BASE}/v1",
+    api_key=API_KEY,
+    default_headers={"X-LiteLLM-Application": "bp-novak-rag"},
+)
+```
+
+Cez knižnicu `litellm` ju pridaj do každého volania:
+
+```python
+response = litellm.completion(
+    model="openai/nemochonk-nano-95b-a7b",
+    messages=[{"role": "user", "content": "Ahoj!"}],
+    api_key=API_KEY,
+    api_base=API_BASE,
+    extra_headers={"X-LiteLLM-Application": "bp-novak-rag"},
+)
+```
+
+!!! note "Čo ešte vidia správcovia serverov"
+    Pri lokálnych modeloch posielame na server aj názov tvojho API kľúča, ID používateľa,
+    ID a názov tímu, alias modelu a ID požiadavky. Ak v požiadavke pošleš pole `user` alebo ID relácie, uvidia aj
+    tie. Samotný API kľúč neposielame. Pri modeloch cez OpenRouter tieto hlavičky nepridávame.
 
 ## Ukážka
 
